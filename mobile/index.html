@@ -1750,6 +1750,15 @@
   } catch (e) {}
 })();
 </script>
+<style>
+  /* Keep content visible when rebuilding a topic after a tap. */
+  #l2 .scroll-up-item, #l2 .l2-title > *, #l1 .root-hint {
+    opacity: 1; animation: none;
+  }
+  html.app-ready #l1.is-dimmed { transform: none; filter: none; }
+  #l2 { transition: transform .22s ease-out, visibility 0s linear .22s; }
+  #l2.open { transition: transform .22s ease-out; }
+</style>
 </head>
 <body>
 <div id="bootLoader" aria-hidden="true">
@@ -1762,7 +1771,7 @@
 <div class="bg-stage"></div>
 <div class="bg-grid"></div>
 <div class="bg-glow"></div>
-<canvas id="trail"></canvas>
+
 
 <div id="appViewport">
 
@@ -2203,7 +2212,7 @@ function layout(){
     vp.style.transform = 'translate(-50%, -50%)';
     vp.style.borderRadius = isWideDesktop ? '24px' : '0px';
   }
-  sizeTrail();
+
 }
 
 /* =========================================================
@@ -2226,7 +2235,7 @@ PAGES.forEach((p, idx) => {
   pill.type = 'button';
   pill.title = p.title;
   pill.innerHTML = '<span class="nav-orb-name">' + (shortNames[idx] || p.title) + '</span>';
-  pill.addEventListener('click', () => renderPage(idx));
+  pill.addEventListener('click', () => { if (idx !== currentPage) renderPage(idx); });
   l2Nav.appendChild(pill);
 });
 
@@ -2676,9 +2685,7 @@ function closePage(){
   l2.classList.remove('open');
   l2.setAttribute('aria-hidden', 'true');
   l1.classList.remove('is-dimmed');
-  l1.classList.remove('replay-anim');
-  void l1.offsetWidth;
-  l1.classList.add('replay-anim');
+
   currentPage = -1;
 }
 
@@ -2817,92 +2824,6 @@ document.addEventListener('keydown', e => {
     else if (currentPage !== -1) closePage();
   }
 });
-
-/* =========================================================
-   6. 点击扩散效果（沿用巴彦毛都.html）
-   ========================================================= */
-function ripple(x, y, color, size){
-  const el = document.createElement('div');
-  el.className = 'rp';
-  el.style.left = x + 'px';
-  el.style.top  = y + 'px';
-  el.style.setProperty('--c', color);
-  el.style.setProperty('--s', size + 'px');
-  el.innerHTML = '<i class="fill"></i><i class="ring"></i><i class="ring r2"></i>';
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 1700);
-}
-document.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
-  const hitBtn = e.target.closest && e.target.closest('.root, .node-btn, .btn-back');
-  ripple(e.clientX, e.clientY, hitBtn ? '#ffd54f' : '#ff6e40', Math.min(window.innerWidth, window.innerHeight) * 0.45);
-  burst(e.clientX, e.clientY);
-});
-
-/* =========================================================
-   7. 鼠标/触摸金色粒子拖尾（沿用巴彦毛都.html）
-   ========================================================= */
-const canvas = $('trail'), ctx = canvas.getContext('2d');
-let TW = 0, TH = 0, DPR = 1;
-function sizeTrail(){
-  TW = window.innerWidth; TH = window.innerHeight;
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
-  while (TW * TH * DPR * DPR > 9e6 && DPR > 1) DPR -= 0.25;
-  canvas.width = TW * DPR; canvas.height = TH * DPR;
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-}
-const spriteCache = {};
-function getSprite(hue){
-  const key = Math.round(hue / 10) * 10;
-  if (spriteCache[key]) return spriteCache[key];
-  const s = document.createElement('canvas'); s.width = s.height = 64;
-  const c = s.getContext('2d');
-  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0,   'hsla(' + key + ',98%,76%,1)');
-  g.addColorStop(0.4, 'hsla(' + key + ',96%,60%,.5)');
-  g.addColorStop(1,   'hsla(' + key + ',96%,50%,0)');
-  c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-  return (spriteCache[key] = s);
-}
-const PAL = [42, 30, 12, 355];
-const particles = [];
-function spawn(x, y, vx, vy, r, decay){
-  particles.push({
-    x, y, vx, vy, r, life: 1, decay,
-    hue: PAL[(Math.random() * PAL.length) | 0] + (Math.random() * 14 - 7)
-  });
-  if (particles.length > 140) particles.splice(0, particles.length - 140);
-}
-window.addEventListener('pointermove', e => {
-  for (let i = 0; i < 2; i++){
-    spawn(e.clientX + (Math.random() - .5) * 10, e.clientY + (Math.random() - .5) * 10,
-          (Math.random() - .5) * .8, (Math.random() - .5) * .8 - .2,
-          5 + Math.random() * 10, .018 + Math.random() * .02);
-  }
-}, { passive: true });
-function burst(x, y){
-  for (let i = 0; i < 14; i++){
-    const a = Math.random() * Math.PI * 2, v = 1.8 + Math.random() * 3.8;
-    spawn(x, y, Math.cos(a) * v, Math.sin(a) * v, 6 + Math.random() * 10, .022 + Math.random() * .02);
-  }
-}
-(function loop(){
-  ctx.clearRect(0, 0, TW, TH);
-  ctx.globalCompositeOperation = 'lighter';
-  for (let i = particles.length - 1; i >= 0; i--){
-    const p = particles[i];
-    p.life -= p.decay;
-    if (p.life <= 0){ particles.splice(i, 1); continue; }
-    p.x += p.vx; p.y += p.vy;
-    p.vx *= .965; p.vy = p.vy * .965 + .03;
-    const size = p.r * (.45 + p.life * .9) * 2;
-    ctx.globalAlpha = p.life * p.life * .55;
-    ctx.drawImage(getSprite(p.hue), p.x - size / 2, p.y - size / 2, size, size);
-  }
-  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  requestAnimationFrame(loop);
-})();
-
 
 /* =========================================================
    5B. 底部交互式数据可视化图表引擎（12 个专题图表）

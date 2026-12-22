@@ -1446,7 +1446,7 @@
   /* 中心视频弹窗 */
   html.is-mobile .modal-mask { position:absolute; padding:1.4rem; }
   html.is-mobile .video-modal {
-    width:96%; height:auto; max-height:82%;
+    width:min(94%, 115vh); max-width:94%; height:auto; max-height:96%; overflow-y:auto; transform:none; transition:opacity .18s ease;
     border-radius:1.8rem; border-width:.2rem;
   }
   html.is-mobile .modal-head {
@@ -1458,7 +1458,7 @@
     white-space:nowrap;
   }
   html.is-mobile .video-slot {
-    flex:none; aspect-ratio:16 / 10; min-height:20rem;
+    flex:none; width:calc(100% - 2.8rem); min-width:0; min-height:0; aspect-ratio:auto; display:block; border:0; background:#000;
     margin:1.2rem 1.4rem 1.6rem; border-radius:1.2rem;
   }
   html.is-mobile .play-icon { width:5.8rem; height:5.8rem; font-size:2.4rem; }
@@ -1760,7 +1760,14 @@
   #l2 { transition: transform .22s ease-out, visibility 0s linear .22s; }
   #l2.open { transition: transform .22s ease-out; }
 </style>
-</head>
+<style>
+#videoSlot::before{content:"";display:block;padding-top:56.25%}
+#videoModalMask .video-modal{transform:none}
+#promoVideo{min-width:0;max-width:100%;object-fit:contain}
+#videoActions{display:flex;align-items:center;justify-content:center;gap:12px;padding:0 8px 14px;flex-wrap:wrap}
+#videoActions button,#videoActions a{font-family:inherit;font-size:14px;color:#ffe39a;background:transparent;border:0;padding:7px;cursor:pointer;text-decoration:underline}
+#videoStatus{color:#fff;font-size:13px}
+</style></head>
 <body>
 <div id="bootLoader" aria-hidden="true">
   <div class="boot-title">巴彦毛都苏木</div>
@@ -1833,7 +1840,7 @@
       </div>
     </div>
     <div class="video-slot has-video" id="videoSlot">
-      <video id="promoVideo" data-src="./media/promo-720.mp4" controls playsinline preload="none"></video>
+      <video id="promoVideo" src="./media/promo-lite.mp4" controls playsinline webkit-playsinline preload="none"></video>
       <div class="video-empty">
         <div class="play-icon">▶</div>
         <h3>视频播放预留位置</h3>
@@ -1843,6 +1850,12 @@
           <input type="file" id="videoFileInput" accept="video/*" hidden>
         </label>
       </div>
+    </div>
+    <div id="videoActions">
+      <span id="videoStatus" role="status"></span>
+      <button id="switchQuality" type="button">切换高清</button>
+      <button id="retryVideo" type="button" hidden>重试</button>
+      <a id="directVideo" href="./media/promo-lite.mp4" target="_blank" rel="noopener">单独打开视频</a>
     </div>
   </div>
 </div>
@@ -2243,20 +2256,60 @@ PAGES.forEach((p, idx) => {
 /* =========================================================
    4. 中心圆球弹窗（视频预留区）
    ========================================================= */
+const videoStatus = $('videoStatus'), retryVideo = $('retryVideo');
+let waitTimer;
+function buffering(){
+  clearTimeout(waitTimer);
+  videoStatus.textContent = '加载中…';
+  waitTimer = setTimeout(() => {
+    videoStatus.textContent = '缓冲较慢';
+    retryVideo.hidden = false;
+  },8000);
+}
+function clearStatus(){
+  clearTimeout(waitTimer);
+  videoStatus.textContent = '';
+  retryVideo.hidden = true;
+}
+function playPromo(){
+  clearStatus();
+  buffering();
+  promoVideo.play().catch(err => {
+    if(err.name === 'AbortError' || !videoModalMask.classList.contains('open')) return;
+    clearStatus();
+    videoStatus.textContent = err.name === 'NotAllowedError' ? '请点播放键' : '加载失败';
+    retryVideo.hidden = false;
+  });
+}
+promoVideo.addEventListener('waiting',buffering);
+['playing','pause','ended'].forEach(event => promoVideo.addEventListener(event,clearStatus));
+promoVideo.addEventListener('error',()=>{
+  clearStatus();
+  videoStatus.textContent = '加载失败';
+  retryVideo.hidden = false;
+});
+retryVideo.onclick = () => { promoVideo.load(); playPromo(); };
+$('switchQuality').onclick = () => {
+  const hd = !promoVideo.src.endsWith('promo-720.mp4');
+  const time = promoVideo.currentTime;
+  promoVideo.src = hd ? './media/promo-720.mp4' : './media/promo-lite.mp4';
+  $('directVideo').href = promoVideo.src;
+  $('switchQuality').textContent = hd ? '切换流畅' : '切换高清';
+  if(time) promoVideo.currentTime = time;
+  playPromo();
+};
 function openVideoModal(){
-  if (!promoVideo.hasAttribute('src')) {
-    promoVideo.preload = 'metadata';
-    promoVideo.src = promoVideo.dataset.src;
-  }
   l1.classList.add('is-dimmed');
   videoModalMask.classList.add('open');
   videoModalMask.setAttribute('aria-hidden', 'false');
+  playPromo();
 }
 function closeVideoModal(){
   videoModalMask.classList.remove('open');
   videoModalMask.setAttribute('aria-hidden', 'true');
   l1.classList.remove('is-dimmed');
-  if (!promoVideo.paused) promoVideo.pause();
+  promoVideo.pause();
+  clearStatus();
 }
 root.addEventListener('click', openVideoModal);
 if ($('rootHintBtn')) $('rootHintBtn').addEventListener('click', openVideoModal);

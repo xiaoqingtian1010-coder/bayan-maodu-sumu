@@ -1752,6 +1752,7 @@
 </script>
 <style>
   /* Keep content visible when rebuilding a topic after a tap. */
+  #l3Mask .l3-modal { transform: none; transition: opacity .15s ease; }
   #l2 .scroll-up-item, #l2 .l2-title > *, #l1 .root-hint {
     opacity: 1; animation: none;
   }
@@ -2831,6 +2832,17 @@ document.addEventListener('keydown', e => {
    ========================================================= */
 const chartTooltip = $('chartTooltip');
 
+// Touch has no hover: show the tip on a completed tap, not while scrolling.
+function bindChartTip(el, show) {
+  el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(e); });
+  el.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') moveChartTip(e); });
+  el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideChartTip(); });
+  el.addEventListener('click', e => { if (e.pointerType !== 'mouse') show(e); });
+}
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('.ic-elem')) hideChartTip();
+}, {passive:true});
+document.addEventListener('scroll', hideChartTip, {capture:true, passive:true});
 function showChartTip(e, title, rows){
   if (!chartTooltip) return;
   chartTooltip.innerHTML =
@@ -2909,9 +2921,7 @@ function renderBasicBarChart(container, cfg){
     container.querySelectorAll('.ic-elem').forEach(el => {
       const i = Number(el.getAttribute('data-idx'));
       const d = cfg.items[i];
-      el.addEventListener('pointerenter', e => showChartTip(e, d.label, [['数值', d.val + (d.unit || '')], ['说明', d.note]]));
-      el.addEventListener('pointermove', moveChartTip);
-      el.addEventListener('pointerleave', hideChartTip);
+      bindChartTip(el, e => showChartTip(e, d.label, [['数值', d.val + (d.unit || '')], ['说明', d.note]]));
       el.addEventListener('click', () => {
         selectedIdx = i;
         if (cfg.linkCol && d.match) highlightUpperItem(cfg.linkCol, d.match);
@@ -2988,13 +2998,11 @@ function renderGroupedBarChart(container, cfg){
     container.querySelectorAll('.ic-elem').forEach(el => {
       const gi = Number(el.getAttribute('data-gi'));
       const g = dataset.groups[gi];
-      el.addEventListener('pointerenter', e => {
+      bindChartTip(el, e => {
         const rows = dataset.series.map((s, si) => [s.name, g.vals[si] + (dataset.unit || '')]);
         rows.push(['解读', g.note]);
         showChartTip(e, g.name, rows);
       });
-      el.addEventListener('pointermove', moveChartTip);
-      el.addEventListener('pointerleave', hideChartTip);
       el.addEventListener('click', () => {
         selectedGroup = gi;
         if (cfg.linkCol && g.match) highlightUpperItem(cfg.linkCol, g.match);
@@ -3071,13 +3079,11 @@ function renderDualAxisChart(container, cfg){
     container.querySelectorAll('.ic-elem').forEach(el => {
       const i = Number(el.getAttribute('data-idx'));
       const d = cfg.items[i];
-      el.addEventListener('pointerenter', e => showChartTip(e, d.label, [
+      bindChartTip(el, e => showChartTip(e, d.label, [
         [cfg.leftName, d.leftVal + cfg.leftUnit],
         [cfg.rightName, d.rightVal + (cfg.rightUnit || '%')],
         ['说明', d.note]
       ]));
-      el.addEventListener('pointermove', moveChartTip);
-      el.addEventListener('pointerleave', hideChartTip);
       el.addEventListener('click', () => {
         selectedIdx = i;
         if (cfg.linkCol && d.match) highlightUpperItem(cfg.linkCol, d.match);
@@ -3170,9 +3176,7 @@ function renderSunburstChart(container, cfg){
     container.querySelectorAll('[data-nid]').forEach(el => {
       const nid = el.getAttribute('data-nid');
       const node = findNode(nid);
-      el.addEventListener('pointerenter', e => showChartTip(e, node.name, [['占比/权重', node.valLabel || (node.val + '%')], ['详情', node.note]]));
-      el.addEventListener('pointermove', moveChartTip);
-      el.addEventListener('pointerleave', hideChartTip);
+      bindChartTip(el, e => showChartTip(e, node.name, [['占比/权重', node.valLabel || (node.val + '%')], ['详情', node.note]]));
       el.addEventListener('click', () => {
         selectedId = nid;
         if (cfg.linkCol && node.match) highlightUpperItem(cfg.linkCol, node.match);
@@ -3210,9 +3214,7 @@ function renderProgressRingsChart(container, cfg){
     container.querySelectorAll('.ic-elem').forEach(el => {
       const i = Number(el.getAttribute('data-idx'));
       const d = cfg.items[i];
-      el.addEventListener('pointerenter', e => showChartTip(e, d.label, [['达标/指标', d.valText], ['说明', d.note]]));
-      el.addEventListener('pointermove', moveChartTip);
-      el.addEventListener('pointerleave', hideChartTip);
+      bindChartTip(el, e => showChartTip(e, d.label, [['达标/指标', d.valText], ['说明', d.note]]));
       el.addEventListener('click', () => {
         selectedIdx = i;
         if (cfg.linkCol && d.match) highlightUpperItem(cfg.linkCol, d.match);
@@ -3885,8 +3887,6 @@ function openL3Modal(pageIdx, kpiIdx, sourceEl){
     l3Modal.style.setProperty('--l3-sy', '0.72');
   }
 
-  l3Mask.classList.remove('open');
-  void l3Modal.offsetWidth;
   l3Mask.classList.add('open');
   l3Mask.setAttribute('aria-hidden', 'false');
 }

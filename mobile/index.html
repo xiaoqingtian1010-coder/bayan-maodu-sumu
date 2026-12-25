@@ -14,7 +14,7 @@
     font-family:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif;
     color:#fff5ec;-webkit-font-smoothing:antialiased;
   }
-  button{font-family:inherit;color:inherit;cursor:pointer;border:0;outline:none;background:none}
+  button{position:relative;font-family:inherit;color:inherit;cursor:pointer;border:0;outline:none;background:none}
 
   /* 竖屏主容器：桌面居中保持手机比例，手机端全屏铺满 */
   .app-shell{
@@ -91,7 +91,6 @@
       0 0 0 2px rgba(255,213,79,.56),
       inset 0 2px 4px rgba(255,255,255,.38),
       inset 0 -10px 16px rgba(52,0,0,.48);
-    transition:transform .22s cubic-bezier(.34,1.56,.64,1), box-shadow .22s ease;
   }
   .s-orb::before{
     content:'';position:absolute;inset:-5px;border-radius:50%;pointer-events:none;
@@ -234,33 +233,34 @@
   }
   .l2-title p{font-size:11px;color:rgba(255,232,198,.84);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 
-  /* 底部固定横排导航栏（覆盖在二级页面之上，不随内容滚动） */
+  /* 导航和滚动内容分开占位，底部安全区留在按键下方。 */
   .l2-nav{
-    position:absolute;left:0;right:0;bottom:0;z-index:20;
-    display:grid;grid-template-columns:repeat(6,1fr);align-items:stretch;
+    flex:none;position:relative;z-index:20;
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;
     padding:
       6px
       max(env(safe-area-inset-right, 0px), 4px)
       calc(env(safe-area-inset-bottom, 0px) + 6px)
       max(env(safe-area-inset-left, 0px), 4px);
-    background:rgba(36,3,6,.94);
+    background:linear-gradient(180deg,#41080a,#260305);
 
     border-top:1.5px solid rgba(255,213,79,.46);
     box-shadow:0 -8px 24px rgba(0,0,0,.55);
   }
   .nav-pill{
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    padding:6px 2px;border:0;border-right:1px solid rgba(255,213,79,.22);border-radius:0;
-    background:transparent;color:rgba(255,232,198,.86);cursor:pointer;outline:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    min-height:clamp(52px,14vw,58px);padding:6px 1px;border-radius:10px;
+    color:#ffe8c6;
     text-align:center;min-width:0;
-    transition:background .2s, color .2s;
   }
-  .nav-pill:last-child{border-right:0}
-  .nav-pill .nav-num{font-size:11px;font-weight:900;letter-spacing:.5px;color:#ffd54f;line-height:1.1}
-  .nav-pill .nav-lbl{font-size:10.5px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .nav-pill:not(.active) + .nav-pill:not(.active)::before{
+    content:'';position:absolute;left:0;top:20%;height:60%;width:1px;background:rgba(255,213,79,.23);
+  }
+  .nav-pill .nav-num{font-size:clamp(14px,4vw,17px);font-weight:900;letter-spacing:.5px;color:#ffd54f;line-height:1.1}
+  .nav-pill .nav-lbl{font-size:clamp(11.5px,3.4vw,14px);font-weight:700;line-height:1.2;white-space:nowrap}
   .nav-pill.active{
-    color:#3a0305;background:linear-gradient(180deg, #ffe082, #ffb300);
-    border-radius:8px;box-shadow:0 2px 10px rgba(255,179,0,.45);
+    color:#3a0305;background:linear-gradient(180deg, #ffe69a, #ffba26);
+    box-shadow:inset 0 1px 0 #fff2c9,0 2px 10px rgba(255,179,0,.32);
   }
   .nav-pill.active .nav-num{color:#5c0609}
 
@@ -269,7 +269,7 @@
     padding:
       12px
       max(env(safe-area-inset-right, 0px), 12px)
-      calc(env(safe-area-inset-bottom, 0px) + 76px)
+      16px
       max(env(safe-area-inset-left, 0px), 12px);
     display:flex;flex-direction:column;gap:12px;
     scrollbar-width:none;
@@ -320,7 +320,6 @@
     border-radius:13px;padding:11px 11px 10px;text-align:left;position:relative;
     background:linear-gradient(155deg, rgba(162,22,26,.82), rgba(58,5,9,.9));
     border:1.2px solid rgba(255,213,79,.44);
-    transition:transform .2s ease;
   }
 
   .kpi-val{
@@ -477,9 +476,6 @@
     .s-orb.video .ttl{font-size:13.5px}
     .btn-back{padding:8px 12px;font-size:14px}
     .l2-title h2{font-size:16px}
-    .nav-pill{padding:5px 1px}
-    .nav-pill .nav-num{font-size:10px}
-    .nav-pill .nav-lbl{font-size:9.5px}
     .kpi-val{font-size:24px}
     .spot-card span{font-size:10px;padding:3px 5px}
   }
@@ -513,7 +509,6 @@
   #playState:not(:empty){margin-top:6px}
   #retry{grid-column:2;grid-row:1;justify-self:center}
   #fullVideo{grid-column:3;grid-row:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;padding-inline:12px}
-  #fullVideo:active{background:#781916}
   .modal-mask.expanded{position:fixed;padding:0;background:#000}
   .expanded .video-modal{width:100%;height:100%;max-width:none;border:0;border-radius:0;background:#000;display:flex}
   .expanded .modal-head,.expanded .video-slot::before{display:none}
@@ -524,10 +519,30 @@
   .l2{background-color:#520608;visibility:hidden;transition:transform .2s ease-out,visibility 0s linear .2s}
   .l2.open{visibility:visible;transition-delay:0s}
   .l3-sheet{transition:transform .2s ease-out}
-  .nav-pill{transition:none}
   button{touch-action:manipulation;-webkit-appearance:none;appearance:none}
   button:focus-visible{outline:2px solid #ffe49b;outline-offset:-2px}
   .hero-photo,.l3-photo{background-size:cover;background-position:center}
+  .l3-photo{position:relative}
+  /* 反馈只作用于按键本身，保持图片、视频和页面背景的亮度不变。 */
+  button,.hero-photo,.l3-photo,#fullVideo svg{transition:transform .18s cubic-bezier(.2,.8,.3,1)}
+  :is(button,.hero-photo,.l3-photo)::after{
+    content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    box-shadow:inset 0 0 0 1.5px #ffe499,inset 0 0 13px rgba(255,192,56,.35);
+    opacity:0;transition:opacity .18s ease-out;
+  }
+  @media(hover:hover) and (pointer:fine){
+    :is(button,.hero-photo,.l3-photo):hover::after{opacity:.58}
+    #quality:hover{border-color:#ffe499}
+  }
+  :is(button,.hero-photo,.l3-photo):is(:active,.tapped)::after{opacity:1;transition-duration:.065s}
+  #quality:is(:active,:focus,.tapped){border-color:#ffe499;box-shadow:inset 0 0 10px rgba(255,192,56,.32)}
+  @media(prefers-reduced-motion:no-preference){
+    :is(button,.hero-photo,.l3-photo).tapped{transform:scale(.955);transition-duration:.075s}
+    .s-orb.tapped{transform:translate(-50%,-50%) scale(.94)}
+    .evo-item.tapped,.hero-photo.tapped,.l3-photo.tapped{transform:scale(.98)}
+    #fullVideo.tapped{transform:none}
+    #fullVideo.tapped svg{transform:scale(1.17);transition-duration:.075s}
+  }
   .l1.is-dimmed *{animation-play-state:paused}
   @media(max-height:580px){
     .l1{overflow-y:auto}
@@ -1217,6 +1232,14 @@ const l1 = $('l1'), l2 = $('l2'), sStage = $('sStage'), l2Nav = $('l2Nav'), l2Bo
 const videoModalMask = $('videoModalMask'), promoVideo = $('promoVideo');
 const l3Mask = $('l3Mask'), l3Badge = $('l3Badge'), l3Title = $('l3Title'), l3Body = $('l3Body');
 const zoomMask = $('zoomMask'), zoomImg = $('zoomImg'), zoomCap = $('zoomCap');
+
+// 轻触也能看清反馈。滚动不触发，不延迟原本的切页、播放和全屏操作。
+document.addEventListener('click', e => {
+  const control = e.target.closest('button,select,.hero-photo,.l3-photo');
+  if (!control || control.classList.contains('tapped')) return;
+  control.classList.add('tapped');
+  setTimeout(() => control.classList.remove('tapped'), 110);
+}, true);
 
 // 首页 S 线装饰配图绑定真实苏木图片
 

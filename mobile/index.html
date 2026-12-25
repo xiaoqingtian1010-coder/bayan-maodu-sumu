@@ -57,7 +57,7 @@
   }
   .head-kicker{font-size:11px;letter-spacing:2px;color:#ffd54f;font-weight:700;margin-bottom:3px}
   .home-head h1{
-    font-size:21px;font-weight:900;letter-spacing:2px;line-height:1.18;
+    font-size:clamp(26px,7.7vw,32px);font-weight:900;letter-spacing:2px;line-height:1.18;
     background:linear-gradient(180deg, #fffdf5 0%, #ffe082 62%, #ffb300 100%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
@@ -471,7 +471,6 @@
 
   /* ================== 苹果/安卓不同竖屏机型精细适配 ================== */
   @media (max-width: 380px){
-    .home-head h1{font-size:19.5px}
     .s-orb .ttl{font-size:12px}
     .s-orb.video .ttl{font-size:13.5px}
     .btn-back{padding:8px 12px;font-size:14px}
@@ -481,7 +480,7 @@
   }
   @media (max-height: 700px){
     .home-head{padding:7px 6px 6px}
-    .home-head h1{font-size:19px}
+    .home-head h1{font-size:clamp(26px,7.7vw,28px)}
     .s-orb.topic{width:clamp(74px, 21.5vw, 86px);height:clamp(74px, 21.5vw, 86px)}
     .s-orb.video{width:clamp(92px, 26vw, 106px);height:clamp(92px, 26vw, 106px)}
     .orb-pulse{width:clamp(92px, 26vw, 106px);height:clamp(92px, 26vw, 106px)}

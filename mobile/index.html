@@ -506,11 +506,19 @@
   .video-slot{position:relative;display:block;margin:12px;width:calc(100% - 24px);min-width:0;overflow:hidden;background:#100203;border-radius:10px}
   .video-slot::before{content:"";display:block;padding-top:56.25%}
   #promoVideo{position:absolute;top:0;left:0;width:100%;min-width:0;max-width:100%;height:100%;display:block;object-fit:contain;background:#000}
-  .video-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:0 12px 12px;color:#ffe5a1;font-size:13px}
-  .video-actions select,.video-actions button,.video-actions a{font:inherit;color:inherit;padding:7px 8px}
-  .video-actions select{background:#540a0d;border:1px solid #b37a3c;border-radius:8px;font-size:16px}
-  #playState:not(:empty){flex-basis:100%;font-size:13px;line-height:1.4}
-  #retry{border:1px solid #b37a3c;border-radius:8px}
+  .video-actions{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:6px;padding:0 12px 12px;color:#ffe5a1;font-size:13px}
+  .video-actions select,.video-actions button{font:inherit;color:inherit;padding:7px 8px;background:#540a0d;border:1px solid #b37a3c;border-radius:8px;min-height:40px;white-space:nowrap}
+  .video-actions select{grid-column:1;grid-row:1;font-size:16px}
+  #playState{grid-column:1/-1;grid-row:2;text-align:center;line-height:1.4}
+  #playState:not(:empty){margin-top:6px}
+  #retry{grid-column:2;grid-row:1;justify-self:center}
+  #fullVideo{grid-column:3;grid-row:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;padding-inline:12px}
+  #fullVideo:active{background:#781916}
+  .modal-mask.expanded{position:fixed;padding:0;background:#000}
+  .expanded .video-modal{width:100%;height:100%;max-width:none;border:0;border-radius:0;background:#000;display:flex}
+  .expanded .modal-head,.expanded .video-slot::before{display:none}
+  .expanded .video-slot{flex:1 1 0;min-height:0;width:100%;margin:0;border-radius:0}
+  .expanded .video-actions{flex:none;padding:6px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
   .modal-mask,.l3-mask,.zoom-mask{visibility:hidden;transition:opacity .14s ease,visibility 0s linear .14s}
   .modal-mask.open,.l3-mask.open,.zoom-mask.open{visibility:visible;transition-delay:0s}
   .l2{background-color:#520608;visibility:hidden;transition:transform .2s ease-out,visibility 0s linear .2s}
@@ -611,7 +619,10 @@
         <span id="playState" role="status"></span>
         <select id="quality" aria-label="视频清晰度"><option value="small">省流</option><option value="normal" selected>流畅</option><option value="hd">高清</option></select>
         <button type="button" id="retry" hidden>重试</button>
-        <a id="directVideo" href="./media/promo-lite.mp4" target="_blank" rel="noopener">单独打开视频</a>
+        <button type="button" id="fullVideo">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6V1H6 M10 1H15V6 M15 10V15H10 M6 15H1V10"/></svg>
+          <span id="fullLabel">全屏</span>
+        </button>
       </div>
     </div>
   </div>
@@ -1284,7 +1295,7 @@ function onFailure(){
   if (quality.value !== 'small') {
     loadStream('small', promoVideo.currentTime);
   } else {
-    statusLine('请重试或单独打开视频', true);
+    statusLine('视频加载失败，请重试', true);
   }
 }
 function onWaiting(){
@@ -1309,7 +1320,6 @@ function startPlayback(){
 }
 function loadStream(mode, time){
   quality.value = mode;
-  $('directVideo').href = streams[mode];
   promoVideo.src = streams[mode];
   if (time > 0) promoVideo.currentTime = time;
   startPlayback();
@@ -1322,6 +1332,31 @@ promoVideo.addEventListener('pause', () => {
 });
 quality.onchange = () => loadStream(quality.value, promoVideo.currentTime);
 retry.onclick = () => loadStream(quality.value, promoVideo.currentTime);
+function expandPlayer(on){
+  videoModalMask.classList.toggle('expanded',on);
+  $('fullLabel').textContent = on ? '退出全屏' : '全屏';
+}
+$('fullVideo').addEventListener('click', async () => {
+  if (videoModalMask.classList.contains('expanded')) return expandPlayer(false);
+  // Use the native video player on iPhone and browser fullscreen elsewhere.
+  try {
+    if (promoVideo.webkitEnterFullscreen && promoVideo.webkitSupportsFullscreen && !document.fullscreenEnabled) {
+      promoVideo.webkitEnterFullscreen();
+      return;
+    }
+    if (document.fullscreenEnabled && promoVideo.requestFullscreen) {
+      await promoVideo.requestFullscreen();
+      return;
+    }
+    if (promoVideo.webkitEnterFullscreen && promoVideo.readyState > 0) {
+      promoVideo.webkitEnterFullscreen();
+      return;
+    }
+  } catch (err) {
+    // In-app browsers can deny native fullscreen even for a user tap.
+  }
+  if (isShowing()) expandPlayer(true);
+});
 function openVideoModal(){
   videoModalMask.classList.add('open');
   videoModalMask.setAttribute('aria-hidden', 'false');
@@ -1330,6 +1365,7 @@ function openVideoModal(){
   else startPlayback();
 }
 function closeVideoModal(){
+  expandPlayer(false);
   ++generation;
   promoVideo.pause();
   statusLine();
@@ -1569,6 +1605,8 @@ $('backBtn').addEventListener('click', closePage);
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape'){
+    if (videoModalMask.classList.contains('expanded')) return expandPlayer(false);
+    if (document.fullscreenElement || promoVideo.webkitDisplayingFullscreen) return;
     if (zoomMask.classList.contains('open')) closeZoom();
     else if (l3Mask.classList.contains('open')) closeL3();
     else if (videoModalMask.classList.contains('open')) closeVideoModal();
